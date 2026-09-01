@@ -50,26 +50,55 @@ export default function Home() {
   const [type, setType] = useState("感官探索");
   const [result, setResult] = useState(activities[1]);
 
-  const generateActivity = () => {
-    const filtered = activities.filter(
-      (activity) => activity.age === age && activity.type === type
-    );
+  const generateActivity = async () => {
+  setResult({
+    age,
+    type,
+    name: "AI 正在幫你想活動...",
+    goal: "請稍等一下",
+    materials: "準備中",
+    play: "AI 正在產生活動內容",
+  });
 
-    if (filtered.length > 0) {
-      const random =
-        filtered[Math.floor(Math.random() * filtered.length)];
-      setResult(random);
-    } else {
-      setResult({
+  try {
+    const response = await fetch("/api/generate", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
         age,
         type,
-        name: "一起自由探索吧！",
-        goal: "透過遊戲培養孩子的好奇心。",
-        materials: "家中或教室裡安全的玩具",
-        play: "陪伴孩子自由探索，觀察孩子喜歡什麼，並適時給予鼓勵。",
-      });
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "產生活動失敗");
     }
-  };
+
+    setResult({
+      age,
+      type,
+      name: data.name,
+      goal: data.goal,
+      materials: data.materials,
+      play: data.play,
+    });
+  } catch (error) {
+    console.error(error);
+
+    setResult({
+      age,
+      type,
+      name: "活動產生失敗",
+      goal: "請稍後再試一次",
+      materials: "—",
+      play: "如果一直失敗，我們再檢查 AI 設定。",
+    });
+  }
+};
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-orange-50 to-amber-100 px-6 py-12 text-gray-700">
