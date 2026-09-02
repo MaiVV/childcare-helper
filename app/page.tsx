@@ -2,125 +2,124 @@
 
 import { useState } from "react";
 
-const activities = [
-  {
-    age: "0-1歲",
-    type: "感官探索",
-    name: "柔軟布料摸摸樂",
-    goal: "刺激觸覺感官，增加探索興趣。",
-    materials: "不同材質的小布、毛巾、安全布書",
-    play: "讓寶寶觸摸不同材質，並用簡單的語言描述「軟軟的」、「滑滑的」。",
-  },
-  {
-    age: "1-2歲",
-    type: "感官探索",
-    name: "彩色毛球尋寶",
-    goal: "練習手部精細動作與感官探索。",
-    materials: "彩色毛球、小盒子、湯匙",
-    play: "讓孩子抓取毛球放進盒子，也可以用湯匙舀取毛球。",
-  },
-  {
-    age: "1-2歲",
-    type: "語言發展",
-    name: "動物寶寶在哪裡？",
-    goal: "增加詞彙量與語言表達能力。",
-    materials: "動物圖卡或動物玩具",
-    play: "拿出動物圖片，詢問孩子「小狗在哪裡？」並鼓勵孩子說出動物名稱。",
-  },
-  {
-    age: "1-2歲",
-    type: "精細動作",
-    name: "小手放一放",
-    goal: "練習抓握與手眼協調。",
-    materials: "大積木、小盒子",
-    play: "讓孩子將積木一個一個放進盒子，再倒出來重複遊戲。",
-  },
-  {
-    age: "1-2歲",
-    type: "大肌肉活動",
-    name: "小小障礙賽",
-    goal: "訓練平衡感與身體協調。",
-    materials: "軟墊、抱枕、安全玩具",
-    play: "利用軟墊和抱枕設計簡單路線，鼓勵孩子爬過、走過障礙物。",
-  },
-];
-
 export default function Home() {
   const [age, setAge] = useState("1-2歲");
   const [type, setType] = useState("感官探索");
-  const [result, setResult] = useState(activities[1]);
-
-  const generateActivity = async () => {
-  setResult({
-    age,
-    type,
-    name: "AI 正在幫你想活動...",
-    goal: "請稍等一下",
-    materials: "準備中",
-    play: "AI 正在產生活動內容",
+  const [apiKey, setApiKey] = useState("");
+  const [result, setResult] = useState({
+    age: "1-2歲",
+    type: "感官探索",
+    name: "請輸入你的 OpenAI API Key",
+    goal: "輸入 API Key 後，就可以請 AI 幫你設計活動。",
+    materials: "—",
+    play: "—",
   });
 
-  try {
-    const response = await fetch("/api/generate", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
+  const generateActivity = async () => {
+    if (!apiKey.trim()) {
+      setResult({
         age,
         type,
-      }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "產生活動失敗");
+        name: "請先輸入 OpenAI API Key",
+        goal: "需要 API Key 才能使用 AI 產生活動。",
+        materials: "—",
+        play: "—",
+      });
+      return;
     }
 
     setResult({
       age,
       type,
-      name: data.name,
-      goal: data.goal,
-      materials: data.materials,
-      play: data.play,
+      name: "AI 正在幫你想活動...",
+      goal: "請稍等一下",
+      materials: "準備中",
+      play: "AI 正在產生活動內容",
     });
-  } catch (error) {
-    console.error(error);
 
-    setResult({
-      age,
-      type,
-      name: "活動產生失敗",
-      goal: "請稍後再試一次",
-      materials: "—",
-      play: "如果一直失敗，我們再檢查 AI 設定。",
-    });
-  }
-};
+    try {
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          age,
+          type,
+          apiKey,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "產生活動失敗");
+      }
+
+      setResult({
+        age,
+        type,
+        name: data.name,
+        goal: data.goal,
+        materials: data.materials,
+        play: data.play,
+      });
+    } catch (error) {
+      console.error(error);
+
+      setResult({
+        age,
+        type,
+        name: "活動產生失敗",
+        goal: "請確認 API Key 是否正確，或稍後再試一次。",
+        materials: "—",
+        play: "如果一直失敗，請檢查 OpenAI API Key 是否有效。",
+      });
+    }
+  };
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-orange-50 to-amber-100 px-6 py-12 text-gray-700">
       <div className="mx-auto max-w-2xl">
         <header className="mb-10 text-center">
           <div className="mb-3 text-6xl">🧸</div>
+
           <h1 className="text-4xl font-bold text-orange-700">
-            托育活動靈感小幫手
+            AI 托育活動靈感小幫手
           </h1>
+
           <p className="mt-4 text-lg text-gray-600">
-            不知道今天要陪孩子玩什麼嗎？
+            輸入自己的 OpenAI API Key，
             <br />
-            一起找找適合寶寶的活動靈感吧！
+            讓 AI 幫你找適合寶寶的活動靈感！
           </p>
         </header>
 
         <section className="rounded-3xl bg-white p-8 shadow-lg">
+          <div className="mb-5">
+            <label className="mb-2 block font-bold">
+              🔑 OpenAI API Key
+            </label>
+
+            <input
+              type="password"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              placeholder="請輸入你的 OpenAI API Key"
+              className="w-full rounded-xl border-2 border-orange-200 p-3 outline-none focus:border-orange-400"
+            />
+
+            <p className="mt-2 text-sm text-gray-500">
+              API Key 只用於這次產生活動，不會儲存在瀏覽器中。
+            </p>
+          </div>
+
           <div className="grid gap-5 md:grid-cols-2">
             <div>
               <label className="mb-2 block font-bold">
                 👶 選擇孩子年齡
               </label>
+
               <select
                 value={age}
                 onChange={(e) => setAge(e.target.value)}
@@ -135,6 +134,7 @@ export default function Home() {
               <label className="mb-2 block font-bold">
                 🎨 選擇活動類型
               </label>
+
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value)}
@@ -184,7 +184,7 @@ export default function Home() {
         </section>
 
         <footer className="mt-8 text-center text-sm text-gray-500">
-          🧸 專為 0～2 歲幼兒設計的活動靈感小工具
+          🧸 專為 0～2 歲幼兒設計的 AI 活動靈感小工具
         </footer>
       </div>
     </main>
